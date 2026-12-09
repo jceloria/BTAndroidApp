@@ -107,6 +107,9 @@ class BTClientViewModel(
 			BTClientRouteEvents.OnReconnectClient -> startClientJob(true)
 			BTClientRouteEvents.OnDisconnectClient -> closeConnection()
 			BTClientRouteEvents.OnSendEvents -> sendText()
+			BTClientRouteEvents.OnClearMessages -> _messagesState.update { state ->
+				state.copy(messages = state.messages.cleared())
+			}
 			is BTClientRouteEvents.OnSendFieldTextChanged -> _messagesState.update { state ->
 				state.copy(textFieldValue = event.text)
 			}

@@ -3,6 +3,7 @@ package com.eva.bluetoothterminalapp.presentation.feature_connect.bt_client.comp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarColors
@@ -10,6 +11,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -25,6 +27,7 @@ fun BTClientTopBar(
 	clientState: ClientConnectionState,
 	onReconnect: () -> Unit,
 	onDisconnect: () -> Unit,
+	onClearMessages: () -> Unit,
 	modifier: Modifier = Modifier,
 	navigation: @Composable () -> Unit = {},
 	scrollBehavior: TopAppBarScrollBehavior? = null,
@@ -34,6 +37,12 @@ fun BTClientTopBar(
 		title = { Text(text = stringResource(id = R.string.bt_client_route)) },
 		navigationIcon = navigation,
 		actions = {
+			IconButton(onClick = onClearMessages) {
+				Icon(
+					painter = painterResource(id = R.drawable.ic_clear_messages),
+					contentDescription = stringResource(id = R.string.clear_messages)
+				)
+			}
 			AnimatedConnectDisconnectButton(
 				clientState = clientState,
 				onConnect = onReconnect,
@@ -67,6 +76,7 @@ private fun AnimatedConnectDisconnectButtonPreview(
 		clientState = state,
 		onDisconnect = {},
 		onReconnect = {},
+		onClearMessages = {},
 		navigation = {
 			Icon(
 				imageVector = AppIconVectors.backArrow,

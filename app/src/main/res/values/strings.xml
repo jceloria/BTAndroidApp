@@ -232,4 +232,5 @@
   <string name="allow_bluetooth_permission">Allow permissions</string>
   <string name="bl_connect_profile_custom_connect_uuid">Custom Service UUIDs</string>
   <string name="bl_connect_profile_custom_connect_uuid_desc">Add a service UUID that is not listed among the services discovered on the remote device.</string>
+  <string name="clear_messages">Clear messages</string>
 </resources>

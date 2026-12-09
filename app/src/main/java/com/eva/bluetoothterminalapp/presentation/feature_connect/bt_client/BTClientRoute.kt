@@ -88,6 +88,7 @@ fun BTClientRoute(
 				navigation = navigation,
 				onReconnect = { onConnectionEvent(BTClientRouteEvents.OnReconnectClient) },
 				onDisconnect = { onConnectionEvent(BTClientRouteEvents.OnDisconnectClient) },
+				onClearMessages = { onConnectionEvent(BTClientRouteEvents.OnClearMessages) },
 				scrollBehavior = topScrollState,
 			)
 		},

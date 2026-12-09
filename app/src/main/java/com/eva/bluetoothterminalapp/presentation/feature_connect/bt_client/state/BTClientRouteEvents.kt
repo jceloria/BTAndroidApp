@@ -23,4 +23,9 @@ sealed interface BTClientRouteEvents {
 	 */
 	data class OnSendFieldTextChanged(val text: String) : BTClientRouteEvents
 
+	/**
+	 * Clears the messages shown on the screen, the connection stays open
+	 */
+	data object OnClearMessages : BTClientRouteEvents
+
 }
