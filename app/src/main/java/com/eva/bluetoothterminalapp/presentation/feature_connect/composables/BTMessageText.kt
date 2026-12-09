@@ -3,6 +3,7 @@ package com.eva.bluetoothterminalapp.presentation.feature_connect.composables
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,17 +45,19 @@ fun BTMessageText(
 				color = MaterialTheme.colorScheme.onSurface,
 				fontWeight = FontWeight.Medium
 			)
-		Text(
-			text = message.message,
-			style = textStyle,
-			fontSize = fontSize,
-			fontFamily = fontFamily,
-			fontWeight = fontWeight,
-			color = when (message.type) {
-				BluetoothMessageType.MESSAGE_FROM_OTHER -> MaterialTheme.colorScheme.primary
-				BluetoothMessageType.MESSAGE_FROM_SELF -> MaterialTheme.colorScheme.tertiary
-			},
-		)
+		SelectionContainer {
+			Text(
+				text = message.message,
+				style = textStyle,
+				fontSize = fontSize,
+				fontFamily = fontFamily,
+				fontWeight = fontWeight,
+				color = when (message.type) {
+					BluetoothMessageType.MESSAGE_FROM_OTHER -> MaterialTheme.colorScheme.primary
+					BluetoothMessageType.MESSAGE_FROM_SELF -> MaterialTheme.colorScheme.tertiary
+				},
+			)
+		}
 	}
 }
 

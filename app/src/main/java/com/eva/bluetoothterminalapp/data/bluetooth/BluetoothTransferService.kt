@@ -1,18 +1,20 @@
 package com.eva.bluetoothterminalapp.data.bluetooth
 
 import android.bluetooth.BluetoothSocket
+import android.os.SystemClock
 import android.util.Log
-import com.eva.bluetoothterminalapp.data.bluetooth.util.readResponseFromStream
 import com.eva.bluetoothterminalapp.data.bluetooth.util.replaceLineSeparatorFrom
 import com.eva.bluetoothterminalapp.data.bluetooth.util.replaceLineSeparatorTo
 import com.eva.bluetoothterminalapp.domain.bluetooth.models.BluetoothMessage
 import com.eva.bluetoothterminalapp.domain.bluetooth.models.BluetoothMessageType
 import com.eva.bluetoothterminalapp.domain.exceptions.BTSocketNotConnectedException
+import com.eva.bluetoothterminalapp.domain.settings.enums.BTTerminalDisplayMode
 import com.eva.bluetoothterminalapp.domain.settings.repository.BTSettingsDataSore
 import com.eva.bluetoothterminalapp.domain.utils.PlatformCoroutineDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -20,11 +22,19 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
 private const val TAG = "TRANSFER_LOGGER"
+
+// a message ends when nothing new arrives for this long
+private const val MESSAGE_IDLE_MILLIS = 300L
+// how often to check the stream while it is quiet
+private const val READ_POLL_MILLIS = 20L
+// flush anyway once this much is pending, so an endless stream cannot grow unbounded
+private const val MAX_PENDING_BYTES = 64 * 1_024
 
 class BluetoothTransferService(
 	private val socket: BluetoothSocket,
@@ -45,26 +55,47 @@ class BluetoothTransferService(
 			val mode = config.displayMode
 			val lineSeparator = config.newLineCharReceive
 
+			val pending = ByteArrayOutputStream()
+			var lastReadAt = 0L
+
+			suspend fun flushPending() {
+				if (pending.size() == 0) return
+				val bytes = pending.toByteArray()
+				pending.reset()
+				// decode once for the whole message so multi-byte characters are never split
+				val message = when (mode) {
+					BTTerminalDisplayMode.DISPLAY_MODE_TEXT -> bytes.decodeToString()
+					BTTerminalDisplayMode.DISPLAY_MODE_HEX -> bytes.toHexString()
+				}
+				val convertedMessage = message.replaceLineSeparatorFrom(current = lineSeparator)
+
+				val btMessage = BluetoothMessage(
+					message = convertedMessage,
+					type = BluetoothMessageType.MESSAGE_FROM_OTHER
+				)
+				Log.d(TAG, "MESSAGES!!")
+				emit(btMessage)
+			}
+
 			try {
 				while (canRead && socket.isConnected) {
 					// throws cancellation exception
 					currentCoroutineContext().ensureActive()
-					// check if input stream is available otherwise continue
-					if (_inputStream.available() == 0) continue
-					// clear the buffer each time before reading
-					_buffer.fill(0x0)
-					// evaluate the message
-					val message = _inputStream.readResponseFromStream(buffer = _buffer, mode = mode)
-
-					val convertedMessage = message.replaceLineSeparatorFrom(current = lineSeparator)
-
-					val btMessage = BluetoothMessage(
-						message = convertedMessage,
-						type = BluetoothMessageType.MESSAGE_FROM_OTHER
-					)
-					Log.d(TAG, "MESSAGES!!")
-					emit(btMessage)
+					if (_inputStream.available() > 0) {
+						val bytesRead = _inputStream.read(_buffer)
+						if (bytesRead > 0) {
+							pending.write(_buffer, 0, bytesRead)
+							lastReadAt = SystemClock.elapsedRealtime()
+						}
+						if (pending.size() >= MAX_PENDING_BYTES) flushPending()
+						continue
+					}
+					val idleFor = SystemClock.elapsedRealtime() - lastReadAt
+					if (pending.size() > 0 && idleFor >= MESSAGE_IDLE_MILLIS) flushPending()
+					else delay(READ_POLL_MILLIS)
 				}
+				// the peer went away, show whatever had already arrived
+				flushPending()
 			} catch (e: IOException) {
 				Log.e(TAG, "ERROR OCCCURED", e)
 				e.printStackTrace()
