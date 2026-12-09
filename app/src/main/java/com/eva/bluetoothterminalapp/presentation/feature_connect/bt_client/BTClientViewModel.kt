@@ -242,10 +242,8 @@ class BTClientViewModel(
 
 	override fun onCleared() {
 		keepAlive.stop()
-		// close the connection if the connection is active
-		if (_connectAsClientJob?.isActive == true) {
-			closeConnection()
-		}
+		// always close, an established connection has no active connect job
+		closeConnection()
 	}
 
 }
