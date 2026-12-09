@@ -2,6 +2,8 @@ package com.eva.bluetoothterminalapp.presentation.feature_connect.bt_client
 
 import androidx.lifecycle.viewModelScope
 import com.eva.bluetoothterminalapp.domain.bluetooth.BluetoothClientConnector
+import com.eva.bluetoothterminalapp.domain.bluetooth.ClientConnectionKeepAlive
+import com.eva.bluetoothterminalapp.domain.bluetooth.enums.ClientConnectionState
 import com.eva.bluetoothterminalapp.domain.bluetooth.models.BluetoothMessage
 import com.eva.bluetoothterminalapp.domain.bluetooth.models.BluetoothMessageType
 import com.eva.bluetoothterminalapp.domain.settings.models.BTSettingsModel
@@ -43,6 +45,7 @@ class BTClientViewModel(
 	@InjectedParam private val connectionUid: Uuid,
 	private val connector: BluetoothClientConnector,
 	private val bTSettings: BTSettingsDataSore,
+	private val keepAlive: ClientConnectionKeepAlive,
 ) : AppViewModel() {
 
 	private val _messagesState = MutableStateFlow(BTClientMessagesState())
@@ -97,6 +100,15 @@ class BTClientViewModel(
 		get() = _messagesState.value.textFieldValue.trim()
 
 	private val _localEcho = MutableSharedFlow<BluetoothMessage>()
+
+	init {
+		// keep the app running in the background for as long as the client is connected
+		connector.connectionState
+			.map { state -> state == ClientConnectionState.CONNECTION_CONNECTED }
+			.distinctUntilChanged()
+			.onEach { isConnected -> if (isConnected) keepAlive.start() else keepAlive.stop() }
+			.launchIn(viewModelScope)
+	}
 
 	fun onCloseConnectionEvent(event: EndConnectionEvents) {
 		when (event) {
@@ -229,6 +241,7 @@ class BTClientViewModel(
 
 
 	override fun onCleared() {
+		keepAlive.stop()
 		// close the connection if the connection is active
 		if (_connectAsClientJob?.isActive == true) {
 			closeConnection()

@@ -4,9 +4,11 @@ import android.content.Context
 import com.eva.bluetoothterminalapp.data.bluetooth.AndroidBTClientConnector
 import com.eva.bluetoothterminalapp.data.bluetooth.AndroidBTServerConnector
 import com.eva.bluetoothterminalapp.data.bluetooth.AndroidBluetoothScanner
+import com.eva.bluetoothterminalapp.data.services.AndroidClientConnectionKeepAlive
 import com.eva.bluetoothterminalapp.domain.bluetooth.BluetoothClientConnector
 import com.eva.bluetoothterminalapp.domain.bluetooth.BluetoothScanner
 import com.eva.bluetoothterminalapp.domain.bluetooth.BluetoothServerConnector
+import com.eva.bluetoothterminalapp.domain.bluetooth.ClientConnectionKeepAlive
 import com.eva.bluetoothterminalapp.domain.settings.repository.BTSettingsDataSore
 import com.eva.bluetoothterminalapp.domain.utils.PlatformCoroutineDispatchers
 import org.koin.core.annotation.Factory
@@ -31,4 +33,8 @@ class BTClassicModule {
 		btSettings: BTSettingsDataSore,
 		dispatchers: PlatformCoroutineDispatchers
 	): BluetoothServerConnector = AndroidBTServerConnector(context, btSettings, dispatchers)
+
+	@Factory
+	fun clientConnectionKeepAlive(context: Context): ClientConnectionKeepAlive =
+		AndroidClientConnectionKeepAlive(context)
 }
