@@ -19,7 +19,13 @@ enum class ClientConnectionState {
 
 	fun checkCorrectNextState(nextState: ClientConnectionState): Boolean {
 		val probableState = when (this) {
-			CONNECTION_INITIALIZING -> setOf(CONNECTION_DENIED, CONNECTION_PEER_FOUND)
+			// connected is allowed directly, the peer-found broadcast never comes
+			// when the bluetooth link to the device was already up
+			CONNECTION_INITIALIZING -> setOf(
+				CONNECTION_DENIED,
+				CONNECTION_PEER_FOUND,
+				CONNECTION_CONNECTED,
+			)
 
 			CONNECTION_PEER_FOUND -> setOf(
 				CONNECTION_PAIRING,
@@ -27,7 +33,7 @@ enum class ClientConnectionState {
 				CONNECTION_CONNECTED,
 			)
 
-			CONNECTION_DENIED -> setOf(CONNECTION_PEER_FOUND)
+			CONNECTION_DENIED -> setOf(CONNECTION_PEER_FOUND, CONNECTION_CONNECTED)
 			CONNECTION_CONNECTED -> setOf(CONNECTION_DISCONNECTED)
 			CONNECTION_DISCONNECTED -> setOf(CONNECTION_CONNECTED)
 			CONNECTION_PAIRING -> setOf(CONNECTION_PAIRED)

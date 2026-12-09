@@ -47,7 +47,8 @@ class BTClientViewModel(
 
 	private val _messagesState = MutableStateFlow(BTClientMessagesState())
 	val messagesState = _messagesState
-		.onStart { readIncomingData() }
+		// start reading only once, the screen resubscribes every time it comes back
+		.onStart { if (_readIncomingJob == null) _readIncomingJob = readIncomingData() }
 		.stateIn(
 			scope = viewModelScope,
 			started = SharingStarted.WhileSubscribed(8_000L),
@@ -66,7 +67,9 @@ class BTClientViewModel(
 			device = device,
 			connectionStatus = connection
 		)
-	}.onStart { startClientJob() }
+	}
+		// connect only once, coming back to the screen must not open a second connection
+		.onStart { if (_connectAsClientJob == null) startClientJob() }
 		.stateIn(
 			scope = viewModelScope,
 			started = SharingStarted.WhileSubscribed(8_000L),
@@ -88,6 +91,7 @@ class BTClientViewModel(
 
 
 	private var _connectAsClientJob: Job? = null
+	private var _readIncomingJob: Job? = null
 
 	private val _textFieldValueTrimmed: String
 		get() = _messagesState.value.textFieldValue.trim()
